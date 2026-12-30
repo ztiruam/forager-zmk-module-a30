@@ -10,7 +10,7 @@
  *   row2: 20=z 21=x 22=c 23=v 24=b | 25=n 26=m 27=, 28=. 29=-(FSLH)
  *   thumbs: 30=left outer, 31=left inner, 32=right inner, 33=right outer
  *
- * Layers: BASE 0, A 1 (hold a), B 2 (hold ö), FN 3 (hold p).
+ * Layers: BASE 0, LAYER_A 1 (hold a), LAYER_B 2 (hold ö), LAYER_FN 3 (hold p).
  *
  * v24 -> ZMK mapping notes:
  * - Home-row dual roles: hold-taps, flavor "tap-preferred" + require-prior-idle-ms
@@ -40,9 +40,9 @@
 #include <dt-bindings/zmk/outputs.h>
 
 #define BASE 0
-#define LA   1
-#define LB   2
-#define FN   3
+#define LAYER_A 1
+#define LAYER_B 2
+#define LAYER_FN 3
 
 / {
     behaviors {
@@ -110,7 +110,7 @@
 
         // ö key: hold = layer B, tap = mm_semi (: / Shift+;).
         // FALLBACK if the build rejects the composition:
-        //   replace &oe B 0 with &lt160 LB LS(DOT)  (Shift+ö becomes native Ö)
+        //   replace &oe B 0 with &lt160 LAYER_B LS(DOT)  (Shift+ö becomes native Ö)
         oe: oe {
             compatible = "zmk,behavior-hold-tap";
             #binding-cells = <2>;
@@ -121,8 +121,8 @@
             flavor = "tap-preferred";
         };
         // - key: hold = right option (compose), tap = mm_slash (/ / Shift+_).
-        // FALLBACK: replace &sl RALT 0 with &mt200 RALT LS(N7)  (Shift+- becomes /)
-        sl: sl {
+        // FALLBACK: replace &slash_hold RALT 0 with &mt200 RALT LS(N7)  (Shift+- becomes /)
+        slash_hold: slash_hold {
             compatible = "zmk,behavior-hold-tap";
             #binding-cells = <2>;
             bindings = <&kp>, <&mm_slash>;
@@ -159,9 +159,9 @@
         base {
             display-name = "Base (ackord30 v24n)";
             bindings = <
-            &kp Q        &kp W        &kp E        &kp R        &kp T                          &kp Y        &kp U        &kp I        &kp O        &lt160 FN P
-            &lt160 LA A  &mt200 LCTRL S  &mt200 LALT D  &mt120 LSHFT F  &mt200 LGUI G       &mt200 RGUI H  &mt120 RSHFT J  &mt200 LALT K  &mt200 RCTRL L  &oe LB 0
-            &kp Z        &kp X        &kp C        &kp V        &kp B                          &kp N        &kp M        &mm_comma  &mm_dot    &sl RALT 0
+            &kp Q        &kp W        &kp E        &kp R        &kp T                          &kp Y        &kp U        &kp I        &kp O        &lt160 LAYER_FN P
+            &lt160 LAYER_A A  &mt200 LCTRL S  &mt200 LALT D  &mt120 LSHFT F  &mt200 LGUI G       &mt200 RGUI H  &mt120 RSHFT J  &mt200 LALT K  &mt200 RCTRL L  &oe LAYER_B 0
+            &kp Z        &kp X        &kp C        &kp V        &kp B                          &kp N        &kp M        &mm_comma  &mm_dot    &slash_hold RALT 0
                                                                            &none      &none      &none      &none
             >;
         };
@@ -179,7 +179,7 @@
         lb {
             display-name = "Layer B (hold ö)";
             bindings = <
-            &kp N1       &kp N2       &kp N3       &kp N4       &kp N5                          &kp LS(N0)  &kp LS(N8)  &kp RA(Y)   &kp LS(GRAVE) &lt160 FN PG_UP
+            &kp N1       &kp N2       &kp N3       &kp N4       &kp N5                          &kp LS(N0)  &kp LS(N8)  &kp RA(Y)   &kp LS(GRAVE) &lt160 LAYER_FN PG_UP
             &kp N6       &kp N7       &kp N8       &kp N9       &kp N0                          &mt200 RGUI MINUS  &mt120 RSHFT LS(BSLH)  &mt200 RALT LS(N7)  &mt200 RCTRL RA(MINUS)  &trans
             &kp RA(P)    &kp RA(LS(RBKT)) &kp LS(N5) &kp NUBS   &kp LS(NUBS)                    &kp FSLH    &kp LS(N9) &kp RA(X)   &kp RA(Q)   &kp PG_DN
                                                                            &trans     &trans     &trans     &trans
