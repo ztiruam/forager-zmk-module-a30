@@ -1,0 +1,199 @@
+/*
+ * Forager (PandaKB, 34-key split, superNrf52840) keymap porting ackord30 v24n.
+ *
+ * File: config/forager_left.keymap and config/forager_right.keymap
+ * (identical content in both; the Forager halves share one keymap).
+ *
+ * Position map (same as stock forager.keymap):
+ *   row0:  0=q  1=w  2=e  3=r  4=t |  5=y  6=u  7=i  8=o  9=p
+ *   row1: 10=a 11=s 12=d 13=f 14=g | 15=h 16=j 17=k 18=l 19=ö(SEMI)
+ *   row2: 20=z 21=x 22=c 23=v 24=b | 25=n 26=m 27=, 28=. 29=-(FSLH)
+ *   thumbs: 30=left outer, 31=left inner, 32=right inner, 33=right outer
+ *
+ * Layers: BASE 0, A 1 (hold a), B 2 (hold ö), FN 3 (hold p).
+ *
+ * v24 -> ZMK mapping notes:
+ * - Home-row dual roles: hold-taps, flavor "tap-preferred" + require-prior-idle-ms
+ *   150 = the v24 race guard (a rolled press never arms the hold role; any other
+ *   key press while undecided resolves to tap, like Karabiner's cancel-on-key-down).
+ * - quick-tap-ms 300 = v24 quick-tap / key repeat: tap the key twice within 300 ms
+ *   and keep holding, and the TAP binding stays held, so macOS auto-repeat works
+ *   on dual-role keys. (Native ZMK hold-tap feature, no module needed.)
+ * - Chords = combos with timeout-ms 40, same key pairs as v24.
+ * - Programmer Shift remaps = mod-morph. Default keep-mods = 0 consumes Shift, so
+ *   Shift+. sends unshifted BSLH (') and Shift+, sends LS(N2) (").
+ * - The ö and - keys wrap their mod-morph as the TAP binding of a hold-tap
+ *   (hold = layer B / right option). The dummy 0 argument is ignored by the
+ *   mod-morph. If your ZMK build rejects this composition, use the fallbacks
+ *   marked FALLBACK below (you then lose Shift+ö = ; and Shift+- = _).
+ * - Thumbs are unused on BASE (&none), per your choice. System functions live on
+ *   FN: FN+c/v/b = BT_SEL 0/1/2, FN+left outer thumb = BT_CLR_ALL,
+ *   FN+left inner thumb and FN+right outer thumb = &bootloader.
+ * - Layer A t = ~ uses a macro (dead key + space), same as v24.
+ * - Swedish output keycodes are identical to the v24 Karabiner rule; macOS must
+ *   use the Swedish input source, as with v24.
+ */
+
+#include <behaviors.dtsi>
+#include <dt-bindings/zmk/keys.h>
+#include <dt-bindings/zmk/bt.h>
+#include <dt-bindings/zmk/outputs.h>
+
+#define BASE 0
+#define LA   1
+#define LB   2
+#define FN   3
+
+/ {
+    behaviors {
+        // Home-row mods, 200 ms (ctrl/opt/cmd) and 120 ms (shift).
+        mt200: mt200 {
+            compatible = "zmk,behavior-hold-tap";
+            #binding-cells = <2>;
+            bindings = <&kp>, <&kp>;
+            tapping-term-ms = <200>;
+            quick-tap-ms = <300>;
+            require-prior-idle-ms = <150>;
+            flavor = "tap-preferred";
+        };
+        mt120: mt120 {
+            compatible = "zmk,behavior-hold-tap";
+            #binding-cells = <2>;
+            bindings = <&kp>, <&kp>;
+            tapping-term-ms = <120>;
+            quick-tap-ms = <300>;
+            require-prior-idle-ms = <150>;
+            flavor = "tap-preferred";
+        };
+        // Layer holds, 160 ms. Invoke: &lt160 LAYER KEY (hold layer, tap key).
+        lt160: lt160 {
+            compatible = "zmk,behavior-hold-tap";
+            #binding-cells = <2>;
+            bindings = <&mo>, <&kp>;
+            tapping-term-ms = <160>;
+            quick-tap-ms = <300>;
+            require-prior-idle-ms = <150>;
+            flavor = "tap-preferred";
+        };
+
+        // Programmer Shift remaps (mod-morph consumes Shift by default).
+        mm_comma: mm_comma {           // Shift+, = "
+            compatible = "zmk,behavior-mod-morph";
+            #binding-cells = <0>;
+            bindings = <&kp COMMA>, <&kp LS(N2)>;
+            mods = <(MOD_LSFT|MOD_RSFT)>;
+        };
+        mm_dot: mm_dot {               // Shift+. = '
+            compatible = "zmk,behavior-mod-morph";
+            #binding-cells = <0>;
+            bindings = <&kp DOT>, <&kp BSLH>;
+            mods = <(MOD_LSFT|MOD_RSFT)>;
+        };
+        mm_semi: mm_semi {             // ö key tap: : / Shift+ö = ;
+            compatible = "zmk,behavior-mod-morph";
+            #binding-cells = <0>;
+            bindings = <&kp LS(DOT)>, <&kp LS(COMMA)>;
+            mods = <(MOD_LSFT|MOD_RSFT)>;
+        };
+        mm_slash: mm_slash {           // - key tap: / / Shift+- = _
+            compatible = "zmk,behavior-mod-morph";
+            #binding-cells = <0>;
+            bindings = <&kp LS(N7)>, <&kp LS(FSLH)>;
+            mods = <(MOD_LSFT|MOD_RSFT)>;
+        };
+        mm_jk: mm_jk {                 // chord jk = backspace / Shift+jk = fwd delete
+            compatible = "zmk,behavior-mod-morph";
+            #binding-cells = <0>;
+            bindings = <&kp BSPC>, <&kp DELETE>;
+            mods = <(MOD_LSFT|MOD_RSFT)>;
+        };
+
+        // ö key: hold = layer B, tap = mm_semi (: / Shift+;).
+        // FALLBACK if the build rejects the composition:
+        //   replace &oe B 0 with &lt160 LB LS(DOT)  (Shift+ö becomes native Ö)
+        oe: oe {
+            compatible = "zmk,behavior-hold-tap";
+            #binding-cells = <2>;
+            bindings = <&mo>, <&mm_semi>;
+            tapping-term-ms = <160>;
+            quick-tap-ms = <300>;
+            require-prior-idle-ms = <150>;
+            flavor = "tap-preferred";
+        };
+        // - key: hold = right option (compose), tap = mm_slash (/ / Shift+_).
+        // FALLBACK: replace &sl RALT 0 with &mt200 RALT LS(N7)  (Shift+- becomes /)
+        sl: sl {
+            compatible = "zmk,behavior-hold-tap";
+            #binding-cells = <2>;
+            bindings = <&kp>, <&mm_slash>;
+            tapping-term-ms = <200>;
+            quick-tap-ms = <300>;
+            require-prior-idle-ms = <150>;
+            flavor = "tap-preferred";
+        };
+
+        // Layer A t = ~ : dead key + space, as in v24.
+        tilde: tilde {
+            compatible = "zmk,behavior-macro";
+            #binding-cells = <0>;
+            bindings = <&kp RA(RBKT)>, <&kp SPC>;
+        };
+    };
+
+    combos {
+        compatible = "zmk,combos";
+        c_ew { timeout-ms = <40>; key-positions = <1 2>;   bindings = <&kp ESC>; };      // ew = esc
+        c_sd { timeout-ms = <40>; key-positions = <11 12>; bindings = <&kp SPC>; };      // sd = space
+        c_df { timeout-ms = <40>; key-positions = <12 13>; bindings = <&kp TAB>; };      // df = tab
+        c_jk { timeout-ms = <40>; key-positions = <16 17>; bindings = <&mm_jk>; };       // jk = bspc / Shift+jk = fwd del
+        c_kl { timeout-ms = <40>; key-positions = <17 18>; bindings = <&kp SPC>; };      // kl = space
+        c_io { timeout-ms = <40>; key-positions = <7 8>;   bindings = <&kp ENTER>; };    // io = return
+        c_nm { timeout-ms = <40>; key-positions = <25 26>; bindings = <&kp LBKT>; };     // nm = å (Shift: Å)
+        c_mc { timeout-ms = <40>; key-positions = <26 27>; bindings = <&kp SQT>; };      // m, = ä (Shift: Ä)
+        c_cd { timeout-ms = <40>; key-positions = <27 28>; bindings = <&kp SEMI>; };     // ,. = ö (Shift: Ö)
+    };
+
+    keymap {
+        compatible = "zmk,keymap";
+
+        base {
+            display-name = "Base (ackord30 v24n)";
+            bindings = <
+            &kp Q        &kp W        &kp E        &kp R        &kp T                          &kp Y        &kp U        &kp I        &kp O        &lt160 FN P
+            &lt160 LA A  &mt200 LCTRL S  &mt200 LALT D  &mt120 LSHFT F  &mt200 LGUI G       &mt200 RGUI H  &mt120 RSHFT J  &mt200 LALT K  &mt200 RCTRL L  &oe LB 0
+            &kp Z        &kp X        &kp C        &kp V        &kp B                          &kp N        &kp M        &mm_comma  &mm_dot    &sl RALT 0
+                                                                           &none      &none      &none      &none
+            >;
+        };
+
+        la {
+            display-name = "Layer A (hold a)";
+            bindings = <
+            &kp HOME     &kp RA(LS(EQUAL)) &kp LS(N4) &kp LS(N3) &tilde                     &kp LS(MINUS) &kp LS(N8) &kp RA(LS(N8)) &kp RA(N8) &kp NUBS
+            &trans       &mt200 LCTRL GRAVE  &mt200 RALT RA(N4)  &mt120 LSHFT LS(N1)  &mt200 LGUI LS(N6)  &kp LEFT   &kp DOWN   &kp UP     &kp RIGHT  &kp LS(N0)
+            &kp END      &kp RA(LS(RBKT)) &kp RA(N2) &kp RA(N7) &kp RA(LS(N7))          &kp FSLH     &kp LS(N9) &kp RA(LS(N9)) &kp RA(N9) &kp LS(NUBS)
+                                                                           &trans     &trans     &trans     &trans
+            >;
+        };
+
+        lb {
+            display-name = "Layer B (hold ö)";
+            bindings = <
+            &kp N1       &kp N2       &kp N3       &kp N4       &kp N5                          &kp LS(N0)  &kp LS(N8)  &kp RA(Y)   &kp LS(GRAVE) &lt160 FN PG_UP
+            &kp N6       &kp N7       &kp N8       &kp N9       &kp N0                          &mt200 RGUI MINUS  &mt120 RSHFT LS(BSLH)  &mt200 RALT LS(N7)  &mt200 RCTRL RA(MINUS)  &trans
+            &kp RA(P)    &kp RA(LS(RBKT)) &kp LS(N5) &kp NUBS   &kp LS(NUBS)                    &kp FSLH    &kp LS(N9) &kp RA(X)   &kp RA(Q)   &kp PG_DN
+                                                                           &trans     &trans     &trans     &trans
+            >;
+        };
+
+        fn {
+            display-name = "FN (hold p)";
+            bindings = <
+            &kp F1       &kp F2       &kp F3       &kp F4       &kp F5                          &trans     &trans     &trans     &trans     &trans
+            &kp F6       &kp F7       &kp F8       &kp F9       &kp F10                         &trans     &trans     &trans     &trans     &trans
+            &kp F11      &kp F12      &bt BT_SEL 0 &bt BT_SEL 1 &bt BT_SEL 2                    &trans     &trans     &trans     &trans     &trans
+                                                                           &bt BT_CLR_ALL &bootloader &none &bootloader
+            >;
+        };
+    };
+};
